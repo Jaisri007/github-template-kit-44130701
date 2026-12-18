@@ -1,33 +1,26 @@
+# My AI Portfolio
 
-# AI Learning Portfolio
+**Name:** Jaisri  
+**Course:** T.I.M.E. Generative AI Module  
+**Batch / Year:** 3rd Year, B.E. ECE
 
-## Personal Information
-- Name: Jaisri
-- Course: B.E. Electronics and Communication Engineering
-- Year: 3rd Year
+## About me
+I am a 3rd-year ECE student interested in learning Artificial Intelligence and new technologies. I completed this portfolio to improve my AI skills, prompt engineering and coding knowledge.
 
-## Technical Skills
-- Python
-- Java
-- C
-- SQL
-- HTML and CSS
-- AI Tools
+## Skills I learned
 - Prompt Engineering
+- Generative AI Tools
+- AI Coding and Debugging
+- Python and Streamlit
+- AI Productivity Tools
 
-## About This Portfolio
-This repository contains my AI learning activities,
-prompt engineering tasks, AI coding exercises,
-productivity tasks and individual mini-project.
+## My work
 
-## Projects
-1. Prompt Templates
-2. AI Coding
-3. Productivity Tasks
-4. Marketing Campaign Performance Reporter
-
-## Learning Goals
-- Improve programming skills.
-- Learn AI tools.
-- Develop problem-solving skills.
-- Build practical projects.
+| Day | Folder | What is inside |
+|-----|--------|----------------|
+| 1 | [day1](day1/) | Hallucination log, tool comparison |
+| 2 | [1-prompt-templates](1-prompt-templates/) | 5 best prompts, before and after, score sheet |
+| 3-4 | [2-ai-coding](2-ai-coding/) | Code written by AI, bug identification and fixing |
+| 4 | [3-productivity](3-productivity/) | Summary, email, slide outline |
+| 5 | [4.mini-project](4.mini-project/) | Marketing Campaign Performance Reporter |
+| 5 | [5-reflection](5-reflection/) | What AI did well and where it failed |
