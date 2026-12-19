@@ -17,7 +17,7 @@ st.write(
     "AI-powered insights."
 )
 
-# CSV upload
+# Upload CSV file
 uploaded_file = st.file_uploader(
     "Upload your campaign CSV file",
     type=["csv"]
@@ -65,7 +65,7 @@ if uploaded_file is not None:
                     errors="coerce"
                 )
 
-            # Validate numeric values
+            # Validate data
             if df[numeric_columns].isnull().any().any():
                 st.error(
                     "Please check the numeric values "
@@ -74,8 +74,7 @@ if uploaded_file is not None:
 
             elif (df[numeric_columns] < 0).any().any():
                 st.error(
-                    "Negative values are not allowed "
-                    "in campaign data."
+                    "Negative values are not allowed."
                 )
 
             else:
@@ -112,11 +111,14 @@ if uploaded_file is not None:
                     "CSV uploaded and validated successfully!"
                 )
 
-                # Campaign data
+                # Display campaign data
                 st.subheader("Campaign Data")
-                st.dataframe(df, use_container_width=True)
+                st.dataframe(
+                    df,
+                    use_container_width=True
+                )
 
-                # Overall KPIs
+                # Calculate overall KPIs
                 st.subheader("Campaign KPIs")
 
                 total_spend = df["spend"].sum()
@@ -148,7 +150,7 @@ if uploaded_file is not None:
 
                 col1.metric(
                     "Total Spend",
-                    f"{total_spend:,.2f}"
+                    f"${total_spend:,.2f}"
                 )
 
                 col2.metric(
@@ -175,12 +177,12 @@ if uploaded_file is not None:
 
                 col6.metric(
                     "Average CPC",
-                    f"{overall_cpc:.2f}"
+                    f"${overall_cpc:.2f}"
                 )
 
                 col7.metric(
                     "Cost per Conversion",
-                    f"{overall_cost:.2f}"
+                    f"${overall_cost:.2f}"
                 )
 
                 # Channel performance
@@ -215,11 +217,12 @@ if uploaded_file is not None:
                             api_key=st.secrets["GROQ_API_KEY"]
                         )
 
-                        # Calculate accurate statistics
+                        # Select campaigns with conversions
                         valid_campaigns = df[
                             df["conversions"] > 0
                         ].copy()
 
+                        # Top 5 campaigns
                         top_campaigns = (
                             valid_campaigns.sort_values(
                                 "Cost per Conversion",
@@ -227,6 +230,7 @@ if uploaded_file is not None:
                             ).head(5)
                         )
 
+                        # Weak 5 campaigns
                         weak_campaigns = (
                             valid_campaigns.sort_values(
                                 "Cost per Conversion",
@@ -234,6 +238,7 @@ if uploaded_file is not None:
                             ).head(5)
                         )
 
+                        # Date range
                         date_values = pd.to_datetime(
                             df["start_date"],
                             errors="coerce"
@@ -247,29 +252,54 @@ if uploaded_file is not None:
                         else:
                             date_range = "Dates unavailable"
 
-                        channel_summary = (
-                            df.groupby("channel")[
-                                ["spend", "clicks", "conversions"]
-                            ].sum().to_string()
+                        # Channel calculations
+                        channel_data = df.groupby("channel")[
+                            ["spend", "clicks", "conversions"]
+                        ].sum()
+
+                        channel_data["CPC"] = (
+                            channel_data["spend"]
+                            / channel_data["clicks"].replace(
+                                0, float("nan")
+                            )
                         )
 
+                        channel_data["Cost per Conversion"] = (
+                            channel_data["spend"]
+                            / channel_data["conversions"].replace(
+                                0, float("nan")
+                            )
+                        )
+
+                        # Calculate weak campaign totals
+                        weak_spend = weak_campaigns["spend"].sum()
+                        weak_conversions = (
+                            weak_campaigns["conversions"].sum()
+                        )
+
+                        weak_average_cost = (
+                            weak_spend / weak_conversions
+                            if weak_conversions > 0 else 0
+                        )
+
+                        # Prepare accurate AI input
                         campaign_summary = f"""
-MARKETING CAMPAIGN DATA
+MARKETING CAMPAIGN PERFORMANCE DATA
 
 DATE RANGE:
 {date_range}
 
 TOTAL SPEND:
-{total_spend:.2f}
+${total_spend:,.2f}
 
 TOTAL IMPRESSIONS:
-{total_impressions}
+{total_impressions:,}
 
 TOTAL CLICKS:
-{total_clicks}
+{total_clicks:,}
 
 TOTAL CONVERSIONS:
-{total_conversions}
+{total_conversions:,}
 
 OVERALL CTR:
 {overall_ctr:.2f}%
@@ -278,10 +308,10 @@ OVERALL CONVERSION RATE:
 {overall_conversion_rate:.2f}%
 
 AVERAGE CPC:
-{overall_cpc:.2f}
+${overall_cpc:.2f}
 
 OVERALL COST PER CONVERSION:
-{overall_cost:.2f}
+${overall_cost:.2f}
 
 TOP 5 CAMPAIGNS
 (Lowest cost per conversion):
@@ -291,10 +321,20 @@ WEAK 5 CAMPAIGNS
 (Highest cost per conversion):
 {weak_campaigns.to_string(index=False)}
 
+WEAK 5 CAMPAIGNS TOTAL SPEND:
+${weak_spend:,.2f}
+
+WEAK 5 CAMPAIGNS TOTAL CONVERSIONS:
+{weak_conversions:,}
+
+WEAK 5 CAMPAIGNS AVERAGE COST PER CONVERSION:
+${weak_average_cost:.2f}
+
 CHANNEL PERFORMANCE:
-{channel_summary}
+{channel_data.to_string()}
 """
 
+                        # Generate AI report
                         response = client.chat.completions.create(
                             model="openai/gpt-oss-120b",
                             messages=[
@@ -302,36 +342,46 @@ CHANNEL PERFORMANCE:
                                     "role": "system",
                                     "content": (
                                         "You are a careful marketing "
-                                        "data analyst. Use only the "
-                                        "statistics provided. Do not "
-                                        "invent, estimate or change "
-                                        "any numbers. Clearly explain "
-                                        "that ROI and ROAS cannot be "
-                                        "calculated because revenue "
-                                        "data is not available. "
-                                        "Do not claim that a campaign "
-                                        "is profitable without revenue "
-                                        "data. Give practical, "
-                                        "evidence-based recommendations."
+                                        "data analyst. Use the supplied "
+                                        "statistics as the source of truth. "
+                                        "Do not invent, estimate or change "
+                                        "any numbers. Check all percentage "
+                                        "comparisons carefully. Do not "
+                                        "exaggerate performance differences. "
+                                        "Use accurate calculations when "
+                                        "comparing campaigns with the "
+                                        "overall average. Recommend "
+                                        "reviewing weak campaigns before "
+                                        "pausing or reallocating budgets. "
+                                        "Explain that ROI and ROAS cannot "
+                                        "be calculated because revenue "
+                                        "data is not available. Do not "
+                                        "claim profitability without "
+                                        "revenue data."
                                     )
                                 },
                                 {
                                     "role": "user",
                                     "content": (
-                                        "Prepare a detailed marketing "
-                                        "campaign performance report. "
+                                        "Prepare a detailed Marketing "
+                                        "Campaign Performance Report.\n\n"
                                         "Include:\n"
-                                        "1. Executive summary\n"
-                                        "2. Top 5 campaigns\n"
-                                        "3. Weak 5 campaigns\n"
-                                        "4. Channel performance analysis\n"
-                                        "5. Budget recommendations\n"
-                                        "6. Five-slide review meeting "
-                                        "outline\n"
-                                        "7. Important observations\n\n"
-                                        "Use the exact figures and "
-                                        "date range supplied below. "
-                                        "Do not make up missing data.\n\n"
+                                        "1. Executive Summary\n"
+                                        "2. Top 5 Campaigns\n"
+                                        "3. Weak 5 Campaigns\n"
+                                        "4. Channel Performance Analysis\n"
+                                        "5. Evidence-Based Budget "
+                                        "Recommendations\n"
+                                        "6. Five-Slide Review Meeting "
+                                        "Outline\n"
+                                        "7. Important Observations\n\n"
+                                        "Use the exact figures and date "
+                                        "range supplied below. Do not "
+                                        "make unsupported claims. "
+                                        "Explain comparisons accurately. "
+                                        "Clearly label recommendations "
+                                        "as suggestions, not proven "
+                                        "profit improvements.\n\n"
                                         + campaign_summary
                                     )
                                 }
